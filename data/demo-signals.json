@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-11-23T10:21:11.709Z",
+  "live": false,
+  "tokensTracked": 415,
+  "freshNav": 13,
+  "staleOrMissingNav": 402,
+  "signals": [
+    {
+      "symbol": "ANTc",
+      "name": "Anthropic, PBC",
+      "contract": "0xb20000000000000000000016e38FD364d271Ba28",
+      "direction": 0,
+      "directionLabel": "NEUTRAL",
+      "confidenceBps": 5000,
+      "navPrice": 92.85,
+      "navPriceUsd6": 92850000,
+      "prevNav": 92.75715,
+      "changePct": 0.1001,
+      "navUpdatedAt": "2026-11-23T09:35:57Z",
+      "rationale": "ANTc NAV $92.85 (+0.10% vs $92.75715). Momentum rule v1: NEUTRAL. Paper signal — not a trade.",
+      "at": "2026-11-23T10:21:11.709Z"
+    },
+    {
+      "symbol": "TSLAc",
+      "name": "Tesla Inc.",
+      "contract": "0xb2000000000000000000001e800a7f5189430cD0",
+      "direction": -2,
+      "directionLabel": "STRONG SELL",
+      "confidenceBps": 8913,
+      "navPrice": 361.995,
+      "navPriceUsd6": 361995000,
+      "prevNav": 372.85485,
+      "changePct": -2.9126,
+      "navUpdatedAt": "2026-11-23T09:38:08Z",
+      "rationale": "TSLAc NAV $361.995 (-2.91% vs $372.85485). Momentum rule v1: STRONG SELL. Paper signal — not a trade.",
+      "at": "2026-11-23T10:21:11.709Z"
+    },
+    {
+      "symbol": "NVDAc",
+      "name": "NVIDIA Corporation",
+      "contract": "0xb20000000000000000000078ee7ce2fE4908108C",
+      "direction": 2,
+      "directionLabel": "STRONG BUY",
+      "confidenceBps": 9500,
+      "navPrice": 136.82356323,
+      "navPriceUsd6": 136823563,
+      "prevNav": 129.98238506849998,
+      "changePct": 5.2632,
+      "navUpdatedAt": "2026-11-23T10:14:46Z",
+      "rationale": "NVDAc NAV $136.82356323 (+5.26% vs $129.98238506849998). Momentum rule v1: STRONG BUY. Paper signal — not a trade.",
+      "at": "2026-11-23T10:21:11.709Z"
+    }
+  ]
+}

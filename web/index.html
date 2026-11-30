@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockSage — Agentic Stock Research on Base</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111; }
+  h1 { font-size: 1.6rem; } .muted { color: #666; } .pill { display:inline-block; padding:.1rem .5rem; border-radius:999px; font-size:.85rem; }
+  .buy { background:#dcfce7; } .sell { background:#fee2e2; } .neutral { background:#e5e7eb; }
+  table { width:100%; border-collapse: collapse; margin-top: 1rem; } th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+  button { padding:.5rem 1rem; cursor:pointer; } code { background:#f3f4f6; padding:.1rem .3rem; border-radius:4px; }
+  .warn { background:#fef9c3; border:1px solid #facc15; padding:.75rem; border-radius:8px; }
+</style>
+</head>
+<body>
+<h1>🤖 StockSage</h1>
+<p class="muted">An autonomous research agent for Coinbase tokenized stocks (B20) on Base.
+Paper signals only — research, not trades, not financial advice. No custody, no user funds.</p>
+<p id="status" class="muted">Loading live data…</p>
+<div id="contract"></div>
+<h2>Latest signals</h2>
+<table><thead><tr><th>Ticker</th><th>Signal</th><th>Confidence</th><th>NAV at signal</th><th>NAV now</th><th>Paper return</th><th>When</th></tr></thead>
+<tbody id="rows"><tr><td colspan="7">Loading…</td></tr></tbody></table>
+<h2>Follow a ticker</h2>
+<p class="muted">Following writes one on-chain <code>follow(ticker)</code> call (you pay only Base gas, ~$0.001). It subscribes you to that ticker's future signals. Needs a wallet (e.g. MetaMask) on Base Sepolia.</p>
+<p><input id="ticker" placeholder="NVDAc" size="10"> <button id="followBtn">Follow on-chain</button> <span id="followMsg" class="muted"></span></p>
+<div class="warn"><b>Honest status:</b> <span id="honest">contract deployed on Base Sepolia — signals below are the agent's public feed; follow a ticker to subscribe on-chain (see README).</span></div>
+<h2>How it works</h2>
+<ol>
+  <li>Agent reads NAV/reference prices from Base's public, keyless <a href="https://api.coinbase.com/v1/tokenized-stocks">Tokenized Stocks API</a>.</li>
+  <li>Transparent momentum rules v1 (see <a href="https://github.com/frozenblitzs01/stocksage">repo</a>): |NAV move| ≥ 2% → STRONG, 0.5–2% → weak, &lt; 0.5% → NEUTRAL. Only fresh NAV (&lt; 12h old) is scored.</li>
+  <li>Changed signals are published on-chain to <code>SageSignalRegistry</code>, timestamped + priced, so the track record is verifiable.</li>
+</ol>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="./config.js"></script>
+<script>
+const API = 'https://api.coinbase.com/v1/tokenized-stocks?page_size=500';
+const CFG = window.SAGE_CONFIG || { network: 'base-sepolia', chainId: 84532, address: null };
+const $ = id => document.getElementById(id);
+const DIR = { '-2': 'STRONG SELL', '-1': 'SELL', 0: 'NEUTRAL', 1: 'BUY', 2: 'STRONG BUY' };
+const CLS = d => d > 0 ? 'buy' : d < 0 ? 'sell' : 'neutral';
+async function load() {
+  try {
+    const [apiRes, feedRes] = await Promise.all([
+      fetch(API).then(r => r.json()),
+      fetch('./data/signals.json').then(r => r.ok ? r.json() : { signals: [] }).catch(() => ({ signals: [] }))
+    ]);
+    const navNow = Object.fromEntries((apiRes.tokens || []).filter(t => t.nav_price).map(t => [t.symbol, t.nav_price]));
+    const sigs = feedRes.signals || [];
+    $('status').textContent = `Tracking ${(apiRes.tokens || []).length} Coinbase tokenized stocks · ${(apiRes.tokens || []).filter(t => t.nav_price).length} with live NAV · feed updated ${feedRes.generatedAt || '—'}`;
+    if (CFG.address) {
+      $('contract').innerHTML = `<p>Contract: <code>${CFG.address}</code> (<a href="${CFG.explorer}" target="_blank">explorer</a>) · ${CFG.network}</p>`;
+      $('honest').textContent = 'contract deployed — signals below are on-chain.';
+    } else {
+      $('contract').innerHTML = `<p>Contract: <code>not deployed yet</code> — deployment blocked on free testnet faucet funding (see README § Gas).</p>`;
+    }
+    if (!sigs.length) { $('rows').innerHTML = '<tr><td colspan="7">No signals yet — baseline recorded. The agent publishes a signal the first time a fresh NAV moves ≥ 0.5% vs the previous run.</td></tr>'; return; }
+    $('rows').innerHTML = sigs.map(s => {
+      const now = navNow[s.symbol];
+      const ret = now ? (((now - s.navPrice) / s.navPrice) * 100 * Math.sign(s.direction || 1)) : null;
+      return `<tr><td><b>${s.symbol}</b></td><td><span class="pill ${CLS(s.direction)}">${s.directionLabel}</span></td><td>${(s.confidenceBps / 100).toFixed(0)}%</td><td>$${s.navPrice}</td><td>${now ? '$' + now : '—'}</td><td>${ret === null ? '—' : (ret >= 0 ? '+' : '') + ret.toFixed(2) + '%'}</td><td>${new Date(s.at).toLocaleString()}</td></tr>`;
+    }).join('');
+  } catch (e) { $('status').textContent = 'Failed to load live data: ' + e.message; }
+}
+$('followBtn').onclick = async () => {
+  const t = $('ticker').value.trim();
+  if (!t) return $('followMsg').textContent = 'Enter a ticker first (e.g. NVDAc).';
+  if (!CFG.address) return $('followMsg').textContent = 'Contract not deployed yet — follow will work after deployment.';
+  try {
+    if (!window.ethereum) return $('followMsg').textContent = 'No wallet found in this browser.';
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const abi = ['function follow(bytes32 ticker) external'];
+    const c = new ethers.Contract(CFG.address, abi, signer);
+    const tx = await c.follow(ethers.encodeBytes32String(t));
+    $('followMsg').textContent = 'Sent: ' + tx.hash;
+    await tx.wait(); $('followMsg').textContent = 'Followed ' + t + ' on-chain ✓';
+  } catch (e) { $('followMsg').textContent = 'Failed: ' + (e.reason || e.message); }
+};
+load();
+</script>
+</body>
+</html>

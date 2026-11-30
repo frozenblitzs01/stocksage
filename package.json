@@ -1,0 +1,18 @@
+{
+  "name": "stocksage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StockSage — autonomous research agent for Coinbase tokenized stocks on Base (Base Stocks Maxxing Season, Agentic Stock Finance track). Paper signals only; no trades, no custody.",
+  "scripts": {
+    "agent": "node agent/sage.mjs",
+    "agent:live": "node agent/sage.mjs --live",
+    "compile": "node scripts/compile.mjs",
+    "estimate-gas": "node scripts/estimate-gas.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:mainnet": "node scripts/deploy.mjs --mainnet",
+    "test": "node agent/test-rules.mjs"
+  },
+  "dependencies": { "ethers": "^6.13.4" },
+  "devDependencies": { "solc": "0.8.28" }
+}

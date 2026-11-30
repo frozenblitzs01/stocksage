@@ -1,0 +1,27 @@
+# StockSage agent — runs every 6h, dry-run by default.
+# To publish signals on-chain, add repo secrets and uncomment the LIVE block:
+#   RPC_URL, CONTRACT_ADDRESS, DEPLOYER_KEY (testnet-only wallet key, never mainnet funds).
+name: stocksage-agent
+on:
+  schedule:
+    - cron: "7 */6 * * *"   # every 6h
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - run: node agent/sage.mjs
+      # - run: node agent/sage.mjs --live   # <-- enable after deployment + secrets
+      #   env:
+      #     RPC_URL: ${{ secrets.RPC_URL }}
+      #     CONTRACT_ADDRESS: ${{ secrets.CONTRACT_ADDRESS }}
+      #     DEPLOYER_KEY: ${{ secrets.DEPLOYER_KEY }}
+      - run: cp data/signals.json web/data/signals.json
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: stocksage run snapshot"
+          file_pattern: "data/* web/data/*"
